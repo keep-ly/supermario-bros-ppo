@@ -1,0 +1,54 @@
+这个项目几乎都保留了原来的代码，没有什么变动，主要用于单进程训练，然后和项目1的多进程训练做对比，因为感觉到训练时候的帧率有点不稳定。
+所以，来看看这个单进程的会不会稳定一些。
+还是做了一些改动：修复多进程问题，再num_process==1的时候就完全绕开可能创建的多进程程序。
+# 当num_processes=1时，禁用多进程
+if opt.num_processes == 1:
+    # 单进程执行训练循环
+    for _ in range(opt.num_local_steps):
+        # ...单进程逻辑...
+else:
+    # 原有的多进程逻辑
+    mp = _mp.get_context("spawn")
+    process = mp.Process(target=eval, ...)
+算了，还是没改
+
+不对，单进程的有问题，我刚观察到了，就是它应该已经跑了近20分钟了，还在执行着单一的动作，旁边多进程的8的1分钟就已经切换策略了，我猜测应该是代码哪里出了问题导致这个ppo的模型
+没有在学习，或者说哪里卡BUG了？
+
+12-20
+已经调整好了
+
+# 动作空间
+# RIGHT_ONLY / right
+RIGHT_ONLY = [
+    ['NOOP'],               # 无操作
+    ['right'],              # 向右移动
+    ['right', 'A'],         # 向右+跳
+    ['right', 'B'],         # 向右+加速（跑）
+    ['right', 'A', 'B']     # 向右+跳+加速
+]
+# SIMPLE_MOVEMENT / simple
+SIMPLE_MOVEMENT = [
+    ['NOOP'],               # 无操作
+    ['right'],              # 向右
+    ['right', 'A'],         # 向右+跳
+    ['right', 'B'],         # 向右+加速
+    ['right', 'A', 'B'],    # 向右+跳+加速
+    ['A'],                  # 原地跳
+    ['left']                # 向左
+]
+# COMPLEX_MOVEMENT / comlex
+COMPLEX_MOVEMENT = [
+    ['NOOP'],               # 无操作
+    ['right'],              # 向右
+    ['right', 'A'],         # 向右+跳
+    ['right', 'B'],         # 向右+加速
+    ['right', 'A', 'B'],    # 向右+跳+加速
+    ['A'],                  # 原地跳
+    ['left'],               # 向左
+    ['left', 'A'],          # 向左+跳
+    ['left', 'B'],          # 向左+加速
+    ['left', 'A', 'B'],     # 向左+跳+加速
+    ['down'],               # 下蹲/趴下
+    ['up']                  # 上（仅部分场景有效）
+]
